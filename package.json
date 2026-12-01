@@ -9,7 +9,9 @@
     "start": "next start",
     "lint": "eslint",
     "db:generate" : "pnpm prisma generate",
-    "db:migrate" : "pnpm prisma migrate dev"
+    "db:migrate" : "pnpm prisma migrate dev",
+    "db:studio" : "pnpm prisma studio",
+    "ngrok" : "ngrok http 3000"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
