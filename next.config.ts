@@ -5,6 +5,7 @@ const nextConfig: NextConfig = {
   experimental: {
     agentFeedback: true,
   },
+  allowedDevOrigins: ['hardiness-fondue-unproven.ngrok-free.dev'],
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
