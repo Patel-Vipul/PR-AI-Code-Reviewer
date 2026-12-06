@@ -69,6 +69,12 @@ export function buildRepoNamespace(repoFullName: string) {
       for (let start = 0; start < lines.length; start += MAX_CHUNK_LINES) {
         const part = start / MAX_CHUNK_LINES;
         const text = lines.slice(start, start + MAX_CHUNK_LINES).join("\n");
+
+        // Pinecone cannot embed empty or whitespace-only documents. This can
+        // happen when a file ends with enough newlines to create a final chunk.
+        if (!text.trim()) {
+          continue;
+        }
   
         chunks.push({
           id: buildChunkId(file.filePath, part),
@@ -141,7 +147,7 @@ export function buildRepoNamespace(repoFullName: string) {
   ): Promise<Record<string, RepoSyncStatus>> {
     const syncs = await prisma.repoSync.findMany({
       where: { repoFullName: { in: repoFullNames }, installationId },
-      select: { repoFullName: true, status: true },
+      select: { repoFullName: true, status: true, updatedAt: true },
     });
   
     const statusByRepo: Record<string, RepoSyncStatus> = {};
@@ -153,7 +159,12 @@ export function buildRepoNamespace(repoFullName: string) {
         sync.status === "synced" ||
         sync.status === "failed"
       ) {
-        statusByRepo[sync.repoFullName] = sync.status;
+        // A worker can disappear after a deploy or local Inngest shutdown. Do
+        // not leave the repository looking busy forever in that case.
+        const stale =
+          (sync.status === "pending" || sync.status === "syncing") &&
+          Date.now() - sync.updatedAt.getTime() > 10 * 60 * 1000;
+        statusByRepo[sync.repoFullName] = stale ? "failed" : sync.status;
       }
     }
   

@@ -34,6 +34,10 @@ function getButtonLabel(status: RepoSyncStatus | null, mutationPending: boolean)
     if (status === "synced") {
       return "Re-sync";
     }
+
+    if (status === "failed") {
+      return "Retry sync";
+    }
   
     return "Sync";
   }
