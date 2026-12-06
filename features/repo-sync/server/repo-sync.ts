@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/db";
 import { inngest } from "@/features/inngest/client";
 import { CodeChunk } from "@/features/reviews/types/reviews";
-import { RepoFile } from "../types";
+import type { RepoFile, RepoSyncStatus } from "../types";
 import { getGithubApp } from "@/features/gitub/utils/github-app";
 import { getPineconeIndex } from "@/features/pinecone/client";
 
@@ -126,7 +126,7 @@ export function buildRepoNamespace(repoFullName: string) {
   
       const documents = batch.map((chunk) => ({
         _id: chunk.id,
-        text: chunk.text,
+        chunk_text: chunk.text,
         filePath: chunk.filePath,
       }));
   
@@ -135,16 +135,26 @@ export function buildRepoNamespace(repoFullName: string) {
   }
 
 
-  export async function getRepoSyncStatuses(repoFullNames: string[]) {
+  export async function getRepoSyncStatuses(
+    repoFullNames: string[],
+    installationId: number,
+  ): Promise<Record<string, RepoSyncStatus>> {
     const syncs = await prisma.repoSync.findMany({
-      where: { repoFullName: { in: repoFullNames } },
+      where: { repoFullName: { in: repoFullNames }, installationId },
       select: { repoFullName: true, status: true },
     });
   
-    const statusByRepo: Record<string, string> = {};
+    const statusByRepo: Record<string, RepoSyncStatus> = {};
   
     for (const sync of syncs) {
-      statusByRepo[sync.repoFullName] = sync.status;
+      if (
+        sync.status === "pending" ||
+        sync.status === "syncing" ||
+        sync.status === "synced" ||
+        sync.status === "failed"
+      ) {
+        statusByRepo[sync.repoFullName] = sync.status;
+      }
     }
   
     return statusByRepo;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
@@ -17,7 +17,10 @@ import { DashboardRepo } from "../lib/types";
 import { statusBadge } from "../lib/status-style";
 import { LockIcon, UnlockIcon, StarIcon } from "lucide-react"
 import SyncRepoButton from "@/features/repo-sync/components/sync-repo-button";
-import { githubReposInfiniteQuery } from "@/features/gitub/lib/repo-query";
+import {
+  githubRepoSyncStatusesQuery,
+  githubReposInfiniteQuery,
+} from "@/features/gitub/lib/repo-query";
 
 type Filter = "all" | "public" | "private";
 
@@ -93,18 +96,33 @@ export function RepoList() {
     );
   }, [data]);
 
+  const repoFullNames = useMemo(
+    () => repos.map((repo) => repo.fullName).sort(),
+    [repos],
+  );
+  const { data: syncStatuses } = useQuery(
+    githubRepoSyncStatusesQuery(repoFullNames),
+  );
+  const reposWithLiveStatuses = useMemo(
+    () => repos.map((repo) => ({
+      ...repo,
+      syncStatus: syncStatuses?.[repo.fullName] ?? repo.syncStatus ?? null,
+    })),
+    [repos, syncStatuses],
+  );
+
   const totalCount = data?.pages[0]?.totalCount ?? 0;
 
   const counts = {
     all: totalCount,
-    public: repos.filter((repo) => repo.visibility === "public").length,
-    private: repos.filter((repo) => repo.visibility === "private").length,
+    public: reposWithLiveStatuses.filter((repo) => repo.visibility === "public").length,
+    private: reposWithLiveStatuses.filter((repo) => repo.visibility === "private").length,
   };
 
   const visibleRepos = useMemo(() => {
     const query = search.toLowerCase();
 
-    return repos.filter((repo) => {
+    return reposWithLiveStatuses.filter((repo) => {
       if (filter !== "all" && repo.visibility !== filter) {
         return false;
       }
@@ -115,7 +133,7 @@ export function RepoList() {
 
       return true;
     });
-  }, [repos, filter, search]);
+  }, [reposWithLiveStatuses, filter, search]);
 
   useEffect(() => {
     const element = loadMoreRef.current;

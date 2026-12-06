@@ -17,7 +17,7 @@ export async function saveChunksToPinecone(
   const documents = chunks.map((chunk) => ({
     _id: chunk.id,
     filePath: chunk.filePath,
-    text: chunk.text,
+    chunk_text: chunk.text,
   }));
 
   for (let start = 0; start < documents.length; start += UPSERT_BATCH_SIZE) {
@@ -31,19 +31,19 @@ export async function searchPrContext(namespace:string, query: string) {
     const index = getPineconeIndex();
 
     const response = await index.namespace(namespace).documents.search({
-        scoreBy: [{ type: "embed", field: "text", query }],
+        scoreBy: [{ type: "embed", field: "chunk_text", query }],
         topK: CONTEXT_RESULTS,
-        includeFields: ["text", "filePath"],
+        includeFields: ["chunk_text", "filePath"],
     });
 
     const snippets: string[] = []
 
     for (const hit of response.matches) {
-        const fields = hit.fields as { text?: string; filePath?: string } | undefined;
+        const fields = hit.fields as { chunk_text?: string; filePath?: string } | undefined;
 
-        if (!fields?.text) continue;
+        if (!fields?.chunk_text) continue;
 
-        snippets.push(`File ${fields.filePath} \n ${fields.text}`)
+        snippets.push(`File ${fields.filePath} \n ${fields.chunk_text}`)
     }
 
 

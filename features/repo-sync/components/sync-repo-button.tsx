@@ -45,7 +45,7 @@ const SyncRepoButton = ({repoFullName , branch , syncStatus}:SyncRepoButtonProps
         mutationFn:()=>syncRepoCodebase(repoFullName , branch),
         onSuccess:()=>{
             queryClient.invalidateQueries({ queryKey: githubRepoKeys.all });
-            toast.success(`Repo ${repoFullName} synced successfully`);
+            toast.success(`Sync started for ${repoFullName}`);
         },
         onError:(error)=>{
             toast.error(`Failed to sync repo ${repoFullName}: ${error.message}`);

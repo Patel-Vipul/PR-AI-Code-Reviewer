@@ -40,7 +40,7 @@ export async function GET(request: Request) {
 
   const repoFullNames = data.repos.map(repo => repo.fullName)
 
-  const syncStatuses = await getRepoSyncStatuses(repoFullNames)
+  const syncStatuses = await getRepoSyncStatuses(repoFullNames, installationId)
 
   const repos = data.repos.map(repo => ({
     ...repo,
