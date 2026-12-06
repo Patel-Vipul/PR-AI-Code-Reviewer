@@ -115,7 +115,7 @@ export function buildRepoNamespace(repoFullName: string) {
 
   export async function deleteRepoNamespace(namespace: string) {
     const index = getPineconeIndex();
-    await index.deleteNamespace(namespace);
+    await index.namespace(namespace).documents.delete({ deleteAll: true });
   }
 
   export async function saveRepoChunks(namespace: string, chunks: CodeChunk[]) {
@@ -124,13 +124,13 @@ export function buildRepoNamespace(repoFullName: string) {
     for (let start = 0; start < chunks.length; start += UPSERT_BATCH_SIZE) {
       const batch = chunks.slice(start, start + UPSERT_BATCH_SIZE);
   
-      const records = batch.map((chunk) => ({
-        id: chunk.id,
+      const documents = batch.map((chunk) => ({
+        _id: chunk.id,
         text: chunk.text,
         filePath: chunk.filePath,
       }));
   
-      await index.namespace(namespace).upsertRecords({ records });
+      await index.namespace(namespace).documents.upsert({ documents });
     }
   }
 
